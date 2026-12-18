@@ -55,6 +55,8 @@ F2h (5 bytes after the register): 43 10 08 1A FC
 
 ## Results at 1440x2960
 
+Cool phone (first sweep):
+
 | `F2h` | Rate (TE) | Picture |
 |---|---|---|
 | `0x1AFC` | 59.87 Hz | clean |
@@ -69,6 +71,24 @@ F2h (5 bytes after the register): 43 10 08 1A FC
 | `0x1480` | 78.88 Hz | white wash |
 | `0x1400` | 80.88 Hz | white wash over the middle of the screen |
 | `0x1380` – `0x1280` | 82.9 – 87.3 Hz | horizontal streaks, upper part of the screen |
+
+Warm phone (55–60 °C, after a couple of hours of heavy use), checked with a full-screen
+test image: black, white 40 px border, colored vertical stripes near the left edge, centre
+and right edge.
+
+| `F2h` | Rate | Picture |
+|---|---|---|
+| `0x1500` | 77.0 Hz | right edge wraps to the left: a sliver of the right stripe appears at the left border |
+| `0x1540` | 76.3 Hz | same |
+| `0x1580` | 75.2 Hz | same |
+| `0x1600` | 73.5 Hz | borderline |
+| `0x1650` | 72.4 Hz | clean |
+| `0x1690` | 71.6 Hz | clean |
+| `0x1AFC` | 59.87 Hz | clean |
+
+At 77 Hz the problem showed up only after hours of use; it looked fine right after
+flashing. So the usable limit moved down by about 4 Hz with temperature, and 71.6 Hz was
+chosen for margin.
 
 The 66–71 Hz range wasn't tested at 1440x2960.
 
@@ -106,10 +126,9 @@ scaler is the limit, not the DSI path. Android-side logs showed a normal mode sw
 - **Sending `F7h 03`** (the panel's "apply" command, sent with every brightness update)
   after writing `F2h`: not needed. The new value takes effect once frames flow.
 
-## Performance at 77 Hz
+## Performance
 
-- Scrolling Settings: 386 frames, 2.3% missed the 77 Hz deadline, no missed vsyncs.
-- TestUFO in Samsung Internet: measured 76.93 Hz at one point, but its frame counter moved
-  between about 59 and 76 fps while the phone was busy right after boot (load average 17–80).
-  Lighter load should help. If your phone can't keep up, 75 Hz (`0x1580`) is a step down
-  that tested clean.
+- At 71.6 Hz (reported as 72), TestUFO in the browser measured 71.66 Hz at 72 fps.
+- At 77 Hz, scrolling Settings rendered 386 frames with 2.3% missing the 77 Hz deadline and
+  no missed vsyncs. TestUFO's frame counter moved between about 59 and 76 fps while the
+  phone was busy right after boot.
