@@ -1,21 +1,23 @@
-# Galaxy Note9 (Exynos) refresh rate overclock: 60 Hz → 72 Hz
+# Galaxy Note9 (Exynos) refresh rate overclock: 60 Hz → 69 Hz
 
 Kernel patches, tools and notes for running the Galaxy Note9 (SM-N960F, Exynos 9810)
-display at 72 Hz instead of 60 Hz, with Android scheduling frames at 72 Hz.
+display at 69 Hz instead of 60 Hz, with Android scheduling frames at 69 Hz.
 
 | | Stock | This mod |
 |---|---|---|
-| Panel refresh (measured from TE) | 59.87 Hz | 71.6 Hz |
-| Android display mode | 60 Hz | 72 Hz |
+| Panel refresh (measured from TE) | 59.87 Hz | 68.8 Hz |
+| Android display mode | 60 Hz | 69 Hz |
 | Resolution | any | **1440x2960 only** |
 
 Tested on one SM-N960F with an Android 16 custom ROM, Magisk, and a 4.9 kernel built from
 source. Panels vary. Find the clean window on your own unit before you settle on a value
 (see [Finding your panel's limit](#finding-your-panels-limit)).
 
-**The limit depends on temperature.** On the test unit, 77 Hz looked clean on a cool
-phone but shifted the picture sideways once the phone reached 55–60 °C. 71.6 Hz stayed
-clean hot. Always test a candidate value with the phone warm.
+**Check the edges up close.** Past the panel's limit, the rightmost few dozen pixel
+columns wrap around to the left edge. That is easy to miss: on the test unit, 72 Hz and
+77 Hz both passed earlier checks with a camera that showed the whole phone, and the wrap
+only showed up once the camera zoomed in on the edges. The limit on the test unit is
+sharp: 69.5 Hz is clean, 69.9 Hz wraps.
 
 ## How it works
 
@@ -65,20 +67,20 @@ an Odin package before you flash anything.
 ```sh
 cd <kernel source>
 git apply /path/to/patches/0001-panel-add-write_reg-sysfs-node.patch   # optional, for experiments
-git apply /path/to/patches/0002-panel-run-s6e3ha8-crown-at-72hz.patch
+git apply /path/to/patches/0002-panel-run-s6e3ha8-crown-at-69hz.patch
 ```
 
 - **0001** adds a root-only `write_reg` sysfs node. You only need it to find your panel's
   window with `tools/try-rate.sh`. It refuses the panel's flash (POC) registers.
 - **0002** writes the faster `F2h` value in the panel's screen-on init sequence and
-  reports 72 Hz to Android.
+  reports 69 Hz to Android.
 
 If a hunk doesn't apply, the changes are small enough to make by hand. Read the `.patch`
 files.
 
 To use a different rate, change both:
 - the last two bytes of `CROWN_A3_S0_FRAME_RATE` in `s6e3ha8_crown_a3_s0_panel.h`
-- the `lcd_info->fps = 72` line in `dpu_9810/dsim_drv.c` (an integer close to the
+- the `lcd_info->fps = 69` line in `dpu_9810/dsim_drv.c` (an integer close to the
   measured rate)
 
 ### 3. Build
@@ -127,9 +129,9 @@ once. If you picked a different value, edit `WANT` in the script.
 ### 7. Verify
 
 ```sh
-adb shell su -c 'sh /data/local/tmp/tools/panel-reg.sh read f2 5'    # 0x43 0x10 0x08 0x16 0x90
-adb shell su -c 'sh /data/local/tmp/tools/te-rate.sh --swipe'        # ~71.6 Hz
-adb shell dumpsys display | grep -o 'renderFrameRate [0-9.]*'        # 72.0
+adb shell su -c 'sh /data/local/tmp/tools/panel-reg.sh read f2 5'    # 0x43 0x10 0x08 0x17 0x80
+adb shell su -c 'sh /data/local/tmp/tools/te-rate.sh --swipe'        # ~68.8 Hz
+adb shell dumpsys display | grep -o 'renderFrameRate [0-9.]*'        # 69.0
 ```
 
 Then open https://www.testufo.com/refreshrate on the phone and let it run for a minute
@@ -142,26 +144,29 @@ exits, and a screen off/on also resets it:
 
 ```sh
 adb shell su -c 'sh /data/local/tmp/tools/f2calc.sh 72Hz'          # -> 0x1670
-adb shell su -c 'sh /data/local/tmp/tools/try-rate.sh 1690 15'     # try 0x1690 for 15 s
+adb shell su -c 'sh /data/local/tmp/tools/try-rate.sh 1740 15'     # try 0x1740 for 15 s
 ```
 
-Look at the actual screen, not a screenshot. A full-screen test image with a white
-border and colored vertical stripes near each edge makes problems obvious: when the panel
-can't keep up, the right edge wraps around to the left. Also check a mid-gray image, the
-home screen and some scrolling. **Test with the phone warm** (after a few minutes of heavy
-use): the limit drops as the panel heats up. On the test unit at 1440x2960:
+Look at the actual screen, not a screenshot. Show a full-screen test image with a white
+border and colored vertical stripes near each edge, and point a camera at the phone,
+zoomed in on the left and right edges. When the panel can't keep up, the right white
+border disappears and the left one gets wider: the rightmost columns have wrapped
+around to the left. Compare against stock (`try-rate.sh 1afc`) with the camera in the
+same spot. Also check a mid-gray image, the home screen and some scrolling. On the test
+unit at 1440x2960:
 
-| `F2h` line period | Refresh | Cool phone | Warm phone (55–60 °C) |
-|---|---|---|---|
-| `0x1AFC` (stock) | 59.87 Hz | clean | clean |
-| `0x1690` | 71.6 Hz | clean | clean (**chosen**) |
-| `0x1650` | 72.4 Hz | clean | clean |
-| `0x1600` | 73.5 Hz | clean | borderline |
-| `0x1580` | 75.2 Hz | clean | right edge wraps to the left |
-| `0x1500` | 77.0 Hz | clean | right edge wraps to the left |
-| `0x14D0` | 77.6 Hz | clean | not tested |
-| `0x14C0` – `0x1400` | 77.9 – 80.9 Hz | white wash over the screen | not tested |
-| `0x1380` – `0x1280` | 82.9 – 87.3 Hz | horizontal streaks | not tested |
+| `F2h` line period | Refresh | Picture |
+|---|---|---|
+| `0x1AFC` (stock) | 59.87 Hz | clean |
+| `0x1900` – `0x1800` | 64.6 – 67.3 Hz | clean |
+| `0x1780` | 68.7 Hz | clean (**chosen**) |
+| `0x1740` | 69.5 Hz | clean |
+| `0x1720` – `0x1690` | 69.9 – 71.6 Hz | right edge wraps to the left |
+| `0x1580` – `0x1500` | 75.2 – 77.0 Hz | right edge wraps to the left, wider |
+| `0x14C0` – `0x1400` | 77.9 – 80.9 Hz | white wash over the screen |
+| `0x1380` – `0x1280` | 82.9 – 87.3 Hz | horizontal streaks |
+
+The 69.5/69.9 Hz boundary didn't move with CPU temperatures between 47 and 82 °C.
 
 During `try-rate.sh` Android still schedules frames at the kernel's rate, so animations
 can stutter. That's expected; check the picture, not the smoothness.
@@ -175,8 +180,8 @@ More detail, including the 1080x2220 results and what didn't work, is in
 - **Don't write `F2h` at kernel probe or from a boot script.** Writing it into the panel
   state the bootloader leaves behind blanked the screen on the test unit until a screen
   off/on. The patch only writes it in the screen-on init sequence.
-- The panel's limit drops as it warms up. 72 Hz leaves margin on the test unit; faster
-  values that look fine on a cool phone can break once it's warm.
+- The edge wrap past the limit is only a few dozen pixels wide. Check it with a zoomed-in
+  camera, not a view of the whole phone (see above).
 
 ## Undo
 
@@ -188,7 +193,7 @@ RAM. Nothing is written to the panel's flash memory.
 
 ```
 patches/0001-panel-add-write_reg-sysfs-node.patch   runtime register writes (experiments)
-patches/0002-panel-run-s6e3ha8-crown-at-72hz.patch  the overclock
+patches/0002-panel-run-s6e3ha8-crown-at-69hz.patch  the overclock
 tools/f2calc.sh        F2h value <-> Hz
 tools/panel-reg.sh     read/write panel registers (on the phone, as root)
 tools/te-rate.sh       measure real panel refresh and frame transfer time

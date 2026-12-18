@@ -55,42 +55,38 @@ F2h (5 bytes after the register): 43 10 08 1A FC
 
 ## Results at 1440x2960
 
-Cool phone (first sweep):
+Checked with a full-screen test image (black, white 40 px border, colored vertical
+stripes near the left edge, centre and right edge) and a second phone's camera at 2x zoom,
+reading pixel rows across the photo. At stock the photo shows both white borders the same
+width. Past the limit, the right border is missing and the left one is wider.
 
-| `F2h` | Rate (TE) | Picture |
+| `F2h` | Rate | Picture |
 |---|---|---|
 | `0x1AFC` | 59.87 Hz | clean |
-| `0x1690` | 71.62 Hz | clean |
-| `0x16B0` | 71.24 Hz | clean |
-| `0x1650` | 72.43 Hz | clean |
-| `0x1600` | 73.46 Hz | clean |
-| `0x1580` | 75.19 Hz | clean |
-| `0x1500` | 76.98 Hz | clean, also on gray, home screen and scrolling |
-| `0x14F0` – `0x14D0` | 77.2 – 77.6 Hz | clean |
+| `0x1900` | 64.6 Hz | clean |
+| `0x1880` | 65.9 Hz | clean |
+| `0x1800` | 67.3 Hz | clean |
+| `0x1780` | 68.79 Hz (TE) | clean, chosen |
+| `0x1740` | 69.5 Hz | clean |
+| `0x1720` | 69.9 Hz | right edge wraps to the left |
+| `0x1700` | 70.2 Hz | same |
+| `0x16C0` | 71.0 Hz | same |
+| `0x1690` | 71.62 Hz (TE) | same, the whole right border is gone |
+| `0x1580` – `0x1500` | 75.2 – 77.0 Hz | same, wider |
 | `0x14C0` | 77.9 Hz | white wash |
 | `0x1480` | 78.88 Hz | white wash |
 | `0x1400` | 80.88 Hz | white wash over the middle of the screen |
 | `0x1380` – `0x1280` | 82.9 – 87.3 Hz | horizontal streaks, upper part of the screen |
 
-Warm phone (55–60 °C, after a couple of hours of heavy use), checked with a full-screen
-test image: black, white 40 px border, colored vertical stripes near the left edge, centre
-and right edge.
+Each value was set, photographed, and compared against stock with the camera in the same
+spot, several times over. The 69.5/69.9 Hz boundary held with the CPU anywhere between
+47 and 82 °C.
 
-| `F2h` | Rate | Picture |
-|---|---|---|
-| `0x1500` | 77.0 Hz | right edge wraps to the left: a sliver of the right stripe appears at the left border |
-| `0x1540` | 76.3 Hz | same |
-| `0x1580` | 75.2 Hz | same |
-| `0x1600` | 73.5 Hz | borderline |
-| `0x1650` | 72.4 Hz | clean |
-| `0x1690` | 71.6 Hz | clean |
-| `0x1AFC` | 59.87 Hz | clean |
-
-At 77 Hz the problem showed up only after hours of use; it looked fine right after
-flashing. So the usable limit moved down by about 4 Hz with temperature, and 71.6 Hz was
-chosen for margin.
-
-The 66–71 Hz range wasn't tested at 1440x2960.
+An earlier sweep with the camera showing the whole phone called everything up to 77.6 Hz
+clean. At that magnification the wrap is about 3 camera pixels wide, so it was missed. 77 Hz
+and then 71.6 Hz were each flashed on the strength of those photos, and the wrap was
+only noticed later by eye. Temperature was suspected at first, but the zoomed-in checks
+don't support that.
 
 No panel errors in any case: the power mode register `0Ah` stayed `9F` and the DSI error
 count `05h` stayed `00`. Frames kept completing normally. The failures are in what the
@@ -129,6 +125,8 @@ scaler is the limit, not the DSI path. Android-side logs showed a normal mode sw
 ## Performance
 
 - At 71.6 Hz (reported as 72), TestUFO in the browser measured 71.66 Hz at 72 fps.
+- At 68.7 Hz, a TE measurement gives 68.79 Hz with a 10.8 ms frame transfer, and Android
+  reports 69.0 Hz.
 - At 77 Hz, scrolling Settings rendered 386 frames with 2.3% missing the 77 Hz deadline and
   no missed vsyncs. TestUFO's frame counter moved between about 59 and 76 fps while the
   phone was busy right after boot.

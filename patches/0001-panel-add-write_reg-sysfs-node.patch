@@ -5,7 +5,7 @@ being the register, opens the level 1-3 test keys, writes, and closes the keys.
 Writes to the POC flash registers (C0h, C1h, F1h) and the key registers
 (9Fh, F0h, FCh) are refused.
 
-Only needed for finding the refresh window on your own panel. The 72 Hz patch
+Only needed for finding the refresh window on your own panel. The 69 Hz patch
 does not depend on it.
 
 diff --git a/drivers/video/fbdev/exynos/panel/panel.c b/drivers/video/fbdev/exynos/panel/panel.c

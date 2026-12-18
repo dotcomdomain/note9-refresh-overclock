@@ -1,18 +1,18 @@
-panel: run crown s6e3ha8 at 71.6 Hz and report 72 Hz
+panel: run crown s6e3ha8 at 68.7 Hz and report 69 Hz
 
 The S6E3HA8 is a command-mode panel: its own oscillator sets the refresh rate
 and the SoC sends a frame on every TE pulse. Register F2h bytes 4-5 hold the
-line period in oscillator clocks. Stock is 0x1AFC (59.87 Hz); 0x1690 measures
-71.6 Hz.
+line period in oscillator clocks. Stock is 0x1AFC (59.87 Hz); 0x1780 measures
+68.8 Hz.
 
 The value is written in the screen-on init sequence after FFC. Android takes
 its refresh rate from lcd_info->fps, which drives the mode it reports to
 SurfaceFlinger, the vsync timeline and the bandwidth budget, so it is raised
 to match.
 
-Faster values (up to 77.6 Hz) look clean on a cool panel, but once the phone
-is warm (55-60 C) anything from 75 Hz up shifts the picture sideways. 71.6 Hz
-stayed clean hot.
+From 0x1720 (69.9 Hz) up, the rightmost columns of the image wrap around to
+the left edge. 0x1740 (69.5 Hz) is the fastest clean value on the test unit;
+0x1780 leaves some margin.
 
 Only valid at 1440x2960. The panel scaler used by 1080x2220 breaks above
 about 65 Hz.
@@ -24,9 +24,9 @@ diff --git a/drivers/video/fbdev/exynos/dpu_9810/dsim_drv.c b/drivers/video/fbde
  	dsim_dbg("LCD size: width(%d), height(%d)\n", res[0], res[1]);
  
  	of_property_read_u32(node, "timing,refresh", &lcd_info->fps);
-+	/* Panel is driven at 71.6 Hz by the F2 line period in the init sequence. */
++	/* Panel is driven at 68.7 Hz by the F2 line period in the init sequence. */
 +	if (lcd_info->fps == 60)
-+		lcd_info->fps = 72;
++		lcd_info->fps = 69;
  	dsim_dbg("LCD refresh rate(%d)\n", lcd_info->fps);
  
  	of_property_read_u32_array(node, "timing,h-porch", res, 3);
@@ -37,7 +37,7 @@ diff --git a/drivers/video/fbdev/exynos/panel/s6e3ha8/s6e3ha8_crown_a3_s0_panel.
  static u8 CROWN_A3_S0_TE_ON[] = { 0x35, 0x00 };
  static u8 CROWN_A3_S0_TE_OFF[] = { 0x34 };
  static u8 CROWN_A3_S0_ERR_FG[] = { 0xED, 0x4C };
-+static u8 CROWN_A3_S0_FRAME_RATE[] = { 0xF2, 0x43, 0x10, 0x08, 0x16, 0x90 };
++static u8 CROWN_A3_S0_FRAME_RATE[] = { 0xF2, 0x43, 0x10, 0x08, 0x17, 0x80 };
  static u8 CROWN_A3_S0_FFC[] = {
  	0xC5,
  	0x0D, 0x10, 0xB4, 0x3E, 0x01,
